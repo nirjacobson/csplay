@@ -116,6 +116,70 @@ if (LINUX)
     )
 endif()
 
+if (WIN32)
+    # Static libraries built into <home>/csplay-static-libs/install
+    set(CSPLAY_STATIC_LIBS "$ENV{USERPROFILE}/csplay-static-libs/install"
+        CACHE PATH "Install prefix of the static libraries")
+    set(SL_INC "${CSPLAY_STATIC_LIBS}/include")
+    set(SL_LIB "${CSPLAY_STATIC_LIBS}/lib")
+
+    add_library(intl-static STATIC IMPORTED)
+
+    set_target_properties(sigc-3.0-static PROPERTIES
+        IMPORTED_LOCATION "${SL_LIB}/sigc-3.0.lib"
+        INTERFACE_INCLUDE_DIRECTORIES "${SL_INC}/sigc++-3.0;${SL_LIB}/sigc++-3.0/include"
+        INTERFACE_COMPILE_DEFINITIONS "LIBSIGCXX_STATIC"
+    )
+
+    set_target_properties(glib-2.0-static PROPERTIES
+        IMPORTED_LOCATION "${SL_LIB}/glib-2.0.lib"
+        INTERFACE_INCLUDE_DIRECTORIES "${SL_INC}/glib-2.0;${SL_LIB}/glib-2.0/include"
+        INTERFACE_COMPILE_DEFINITIONS "G_INTL_STATIC_COMPILATION"
+    )
+
+    set_target_properties(glibmm-2.68-static PROPERTIES
+        IMPORTED_LOCATION "${SL_LIB}/glibmm-2.68.lib"
+        INTERFACE_INCLUDE_DIRECTORIES "${SL_INC}/glibmm-2.68;${SL_LIB}/glibmm-2.68/include"
+        INTERFACE_COMPILE_DEFINITIONS "GLIBMM_STATIC_LIB"
+    )
+
+    set_target_properties(gobject-2.0-static PROPERTIES
+        IMPORTED_LOCATION "${SL_LIB}/gobject-2.0.lib"
+        INTERFACE_INCLUDE_DIRECTORIES "${SL_INC}/glib-2.0;${SL_LIB}/glib-2.0/include"
+    )
+
+    set_target_properties(pcre2-static PROPERTIES
+        IMPORTED_LOCATION "${SL_LIB}/pcre2-8.lib"
+        INTERFACE_INCLUDE_DIRECTORIES "${SL_INC}"
+        INTERFACE_COMPILE_DEFINITIONS "PCRE2_STATIC"
+    )
+
+    set_target_properties(portaudio-static PROPERTIES
+        IMPORTED_LOCATION "${SL_LIB}/portaudio.lib"
+        INTERFACE_INCLUDE_DIRECTORIES "${SL_INC}"
+    )
+
+    set_target_properties(z-static PROPERTIES
+        IMPORTED_LOCATION "${SL_LIB}/zlib.lib"
+        INTERFACE_INCLUDE_DIRECTORIES "${SL_INC}"
+    )
+
+    set_target_properties(ffi-static PROPERTIES
+        IMPORTED_LOCATION "${SL_LIB}/ffi.lib"
+        INTERFACE_INCLUDE_DIRECTORIES "${SL_INC}"
+        INTERFACE_COMPILE_DEFINITIONS "FFI_STATIC_BUILD"
+    )
+
+    set_target_properties(intl-static PROPERTIES
+        IMPORTED_LOCATION "${SL_LIB}/intl.lib"
+        INTERFACE_INCLUDE_DIRECTORIES "${SL_INC}"
+    )
+endif()
+
+if (MSVC)
+    list(APPEND PROJECT_SOURCES win_static_init.cpp)
+endif()
+
 add_executable(csplay
     ${PROJECT_SOURCES}
 )
@@ -144,6 +208,9 @@ elseif (MSVC)
     target_compile_options(csplay PRIVATE /vd2 /utf-8)
     target_compile_definitions(csplay PRIVATE GLIB_STATIC_COMPILATION GOBJECT_STATIC_COMPILATION)
 
+    # Expands wildcards in the command line, which cmd and PowerShell leave to the program
+    target_link_options(csplay PRIVATE setargv.obj)
+
     target_link_libraries(csplay PRIVATE
         glibmm-2.68-static
         gobject-2.0-static
@@ -153,6 +220,7 @@ elseif (MSVC)
         pcre2-static
         portaudio-static
         z-static
+        intl-static
         # Windows libraries used by GLib and PortAudio
         advapi32 dnsapi iphlpapi ole32 setupapi shell32 shlwapi user32 uuid winmm ws2_32)
 endif()
