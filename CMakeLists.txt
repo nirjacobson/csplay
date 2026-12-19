@@ -13,6 +13,8 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -DNODEBUG")
 
+set(WIN32_ARM OFF)
+
 if (LINUX)
     include_directories("/usr/include/glib-2.0")
     include_directories("/usr/include/glibmm-2.68")
@@ -154,10 +156,18 @@ if (WIN32)
         INTERFACE_COMPILE_DEFINITIONS "PCRE2_STATIC"
     )
 
-    set_target_properties(portaudio-static PROPERTIES
-        IMPORTED_LOCATION "${SL_LIB}/portaudio.lib"
-        INTERFACE_INCLUDE_DIRECTORIES "${SL_INC}"
-    )
+    if (WIN32_ARM)
+        set_target_properties(portaudio-static PROPERTIES
+                IMPORTED_LOCATION "${SL_LIB}/portaudio.lib"
+                INTERFACE_INCLUDE_DIRECTORIES "${SL_INC}"
+        )
+    else()
+        set_target_properties(portaudio-static PROPERTIES
+                IMPORTED_LOCATION "${SL_LIB}/portaudio_static_x64.lib"
+                INTERFACE_INCLUDE_DIRECTORIES "${SL_INC}"
+        )
+    endif()
+
 
     set_target_properties(z-static PROPERTIES
         IMPORTED_LOCATION "${SL_LIB}/zlib.lib"
