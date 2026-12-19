@@ -405,6 +405,10 @@ blargg_err_t Vgm_Emu::start_track_( int track )
 
     dac_disabled = 0;
     pos          = data + header_size;
+    // forget any PCM stream of the previous song, which may point into it
+    samples        = 0;
+    samples_offset = 0;
+    inlinePCMPos   = 0;
     // pcm_data    = pos;
     dac_amp      = 0;
     vgm_time     = 0;

@@ -1,15 +1,17 @@
 #include "chromasound_standin.h"
 
+int64_t Chromasound_Standin::microsSinceTimer() const
+{
+    auto elapsed = std::chrono::steady_clock::now() - _timer;
+
+    return std::chrono::duration_cast<std::chrono::microseconds>(elapsed).count();
+}
+
 uint32_t Chromasound_Standin::position()
 {
     float sampleUS = 1e6f / 44100;
 
-    struct timeval oldTime = _timer;
-    struct timeval now;
-    gettimeofday(&now, NULL);
-    struct timeval elapsed;
-    timersub(&now, &oldTime, &elapsed);
-    long microsElapsed = (elapsed.tv_sec * 1000000 + elapsed.tv_usec);
+    int64_t microsElapsed = microsSinceTimer();
 
     uint32_t pos = (_ref + microsElapsed) / sampleUS;
 
@@ -64,7 +66,7 @@ void Chromasound_Standin::play(const char* vgm, size_t, const int, const int, co
     _loopOffsetSamples = introLength;
     _playing = true;
     _paused = false;
-    gettimeofday(&_timer, NULL);
+    _timer = std::chrono::steady_clock::now();
 
     finishLater.join();
 }
@@ -84,19 +86,14 @@ void Chromasound_Standin::play()
 
     _playing = true;
     _paused = false;
-    gettimeofday(&_timer, NULL);
+    _timer = std::chrono::steady_clock::now();
 
     finishLater.join();
 }
 
 void Chromasound_Standin::pause()
 {
-    struct timeval oldTime = _timer;
-    struct timeval now;
-    gettimeofday(&now, NULL);
-    struct timeval elapsed;
-    timersub(&now, &oldTime, &elapsed);
-    long microsElapsed = (elapsed.tv_sec * 1000000 + elapsed.tv_usec);
+    int64_t microsElapsed = microsSinceTimer();
 
     _ref += microsElapsed;
     _playing = false;

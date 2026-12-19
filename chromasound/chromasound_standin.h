@@ -1,13 +1,10 @@
 #ifndef CHROMASOUND_STANDIN_H
 #define CHROMASOUND_STANDIN_H
 
+#include <chrono>
 #include <thread>
 #include <sigc++/signal.h>
 #include <glibmm.h>
-
-#ifndef _WIN32
-#include <sys/time.h>
-#endif
 
 #include "chromasound.h"
 
@@ -29,7 +26,7 @@ class Chromasound_Standin : public Chromasound
         sig_pcm_upload_finished signalPcmUploadFinished();
 
     private:
-        timeval _timer;
+        std::chrono::steady_clock::time_point _timer;
         uint64_t _ref;
         bool _playing;
         int _loopOffsetSamples;
@@ -37,6 +34,8 @@ class Chromasound_Standin : public Chromasound
 
         sig_pcm_upload_started _signalPcmUploadStarted;
         sig_pcm_upload_finished _signalPcmUploadFinished;
+
+        int64_t microsSinceTimer() const;
 };
 
 #endif // CHROMASOUND_STANDIN_H

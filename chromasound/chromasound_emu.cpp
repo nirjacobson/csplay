@@ -45,8 +45,8 @@ Chromasound_Emu::~Chromasound_Emu()
 
     delete _player;
 
-    delete _buffers[0];
-    delete _buffers[1];
+    delete[] _buffers[0];
+    delete[] _buffers[1];
 
     gme_delete(_emu);
 }
@@ -85,8 +85,8 @@ void Chromasound_Emu::setBufferSizes()
     _framesPerReadBuffer = audioBufferSize * readBufferSize;
 
     if (_buffers[0] != nullptr && _buffers[1] != nullptr) {
-        delete _buffers[0];
-        delete _buffers[1];
+        delete[] _buffers[0];
+        delete[] _buffers[1];
     }
 
     _buffers[0] = new Music_Emu::sample_t[_framesPerReadBuffer * 2];
@@ -136,6 +136,10 @@ void Chromasound_Emu::play(const char* vgm, size_t vgmSize, const int currentOff
     Vgm_Emu_Impl* impl = dynamic_cast<Vgm_Emu_Impl*>(_emu);
 
     deactivate();
+
+    // The player thread must not read the song while it is being replaced
+    std::unique_lock<std::mutex> lock(_loadLock);
+
     Mem_File_Reader reader(vgm, vgmSize);
     if (log_err(_emu->load(reader)))
         return;
@@ -163,11 +167,10 @@ void Chromasound_Emu::play(const char* vgm, size_t vgmSize, const int currentOff
 
     setEqualizer();
 
-    _loadLock.lock();
     _bufferIdx = 0;
     _player->buffer(_buffer);
     _player->action(Player::Action::Load);
-    _loadLock.unlock();
+    lock.unlock();
 
     _stopped = false;
     _paused = false;
@@ -203,6 +206,8 @@ void Chromasound_Emu::stop()
 
     Mem_File_Reader reader(data, sizeof(data));
 
+    std::unique_lock<std::mutex> lock(_loadLock);
+
     if (log_err(_emu->load(reader)))
         return;
 
@@ -218,6 +223,8 @@ void Chromasound_Emu::stop()
     log_warning(_emu);
 
     setEqualizer();
+
+    lock.unlock();
 
     signalStopped().emit();
 }

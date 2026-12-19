@@ -1,98 +1,50 @@
 #include "gd3.h"
 
+namespace {
+
+// Reads a null-terminated UTF-16 string, keeping the low byte of each character.
+// Stops at the end of the file.
+std::string readString(FILE* file) {
+    std::string result;
+
+    uint16_t ch;
+    while (fread(&ch, sizeof(ch), 1, file) == 1 && ch != 0x00) {
+        result += static_cast<char>(ch & 0xFF);
+    }
+
+    return result;
+}
+
+}
+
 GD3 GD3::parseGd3(const std::string& path)
 {
-    char* buffer[512];
+    GD3 gd3;
+    std::string release;
 
     FILE* vgmFile = fopen(path.c_str(), "rb");
-    
+    if (!vgmFile) return gd3;
+
+    uint32_t gd3Offset = 0;
     fseek(vgmFile, 0x14, SEEK_SET);
 
-    uint32_t gd3Offset;
-    
-    fread((char*)&gd3Offset, sizeof(gd3Offset), 1, vgmFile);
-
-    fseek(vgmFile, gd3Offset + 8, SEEK_CUR);
-
-    char title[128];
-    char game[128];
-    char author[128];
-    char release[128];
-
-
-    // Title
-    int i = 0;
-    uint16_t ch = 0xFF;
-    while (ch != 0x00) {
-        fread(&ch, sizeof(ch), 1, vgmFile);
-        title[i] = ch & 0xFF;
-        i++;
+    // An offset of zero means there is no GD3 tag
+    if (fread(&gd3Offset, sizeof(gd3Offset), 1, vgmFile) == 1 && gd3Offset != 0 &&
+        fseek(vgmFile, gd3Offset + 8, SEEK_CUR) == 0) {
+        // Each field but the date comes in English and then Japanese
+        gd3._title = readString(vgmFile);
+        readString(vgmFile);
+        gd3._game = readString(vgmFile);
+        readString(vgmFile);
+        readString(vgmFile); // System
+        readString(vgmFile);
+        gd3._author = readString(vgmFile);
+        readString(vgmFile);
+        release = readString(vgmFile);
     }
 
-    ch = 0xFF;
-    while (ch != 0x00) {
-        fread(&ch, sizeof(ch), 1, vgmFile);
-    }
-
-    // Game
-    i = 0;
-    ch = 0xFF;
-    while (ch != 0x00) {
-        fread(&ch, sizeof(ch), 1, vgmFile);
-        game[i] = ch & 0xFF;
-        i++;
-    }
-
-    ch = 0xFF;
-    while (ch != 0x00) {
-        fread(&ch, sizeof(ch), 1, vgmFile);
-    }
-
-    // System
-    i = 0;
-    ch = 0xFF;
-    while (ch != 0x00) {
-        fread(&ch, sizeof(ch), 1, vgmFile);
-    }
-
-    ch = 0xFF;
-    while (ch != 0x00) {
-        fread(&ch, sizeof(ch), 1, vgmFile);
-    }
-
-    // Author
-    i = 0;
-    ch = 0xFF;
-    while (ch != 0x00) {
-        fread(&ch, sizeof(ch), 1, vgmFile);
-        author[i] = ch & 0xFF;
-        i++;
-    }
-
-    ch = 0xFF;
-    while (ch != 0x00) {
-        fread(&ch, sizeof(ch), 1, vgmFile);
-    }
-
-    // Release
-    i = 0;
-    ch = 0xFF;
-    while (ch != 0x00) {
-        fread(&ch, sizeof(ch), 1, vgmFile);
-        release[i] = ch & 0xFF;
-        i++;
-    }
-
-
-    GD3 gd3;
-
-    gd3._title = title;
-    gd3._game = game;
-    gd3._author = author;
-
-    std::string temp = release;
     std::tm t = {};
-    std::istringstream ss(temp);
+    std::istringstream ss(release);
     ss >> std::get_time(&t, "%Y/%m/%d");
     auto to_time_t = std::mktime(&t);
     auto to_time_point = std::chrono::system_clock::from_time_t(to_time_t);

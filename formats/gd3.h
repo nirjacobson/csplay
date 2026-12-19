@@ -4,6 +4,10 @@
 #include <string>
 #include <chrono>
 #include <codecvt>
+#include <cstdint>
+#include <cstdio>
+#include <ctime>
+#include <iomanip>
 #include <sstream>
 
 class GD3

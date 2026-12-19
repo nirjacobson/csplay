@@ -58,7 +58,8 @@ class AudioOutput : public Consumer<T> {
 
 template <typename T>
 AudioOutput<T>::AudioOutput()
-    : _inited(false)
+    : _paStream(nullptr)
+    , _inited(false)
     , _running(false)
 {
 
@@ -171,10 +172,13 @@ std::string AudioOutput<T>::defaultDevice() {
 
 template <typename T>
 void AudioOutput<T>::destroy() {
-    _paError = Pa_CloseStream( _paStream );
-    if( _paError != paNoError ) {
-        std::cerr << "PortAudio error: " << Pa_GetErrorText( _paError ) << std::endl;
-        return;
+    // there is no stream if the devices were only listed
+    if (_paStream) {
+        _paError = Pa_CloseStream( _paStream );
+        if( _paError != paNoError ) {
+            std::cerr << "PortAudio error: " << Pa_GetErrorText( _paError ) << std::endl;
+            return;
+        }
     }
 
     _paError = Pa_Terminate();
@@ -183,9 +187,9 @@ void AudioOutput<T>::destroy() {
         return;
     }
 
-    delete _instance;
-    _instance = nullptr;
     _inited = false;
+    _instance = nullptr;
+    delete this;
 }
 
 template <typename T>

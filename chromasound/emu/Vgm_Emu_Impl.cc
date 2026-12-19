@@ -266,6 +266,8 @@ blip_time_t Vgm_Emu_Impl::run_commands( vgm_time_t end_time )
                 int type = pos [1];
                 long size = GET_LE32( pos + 2 );
                 pos += 6;
+                // the file may be truncated
+                size = max( 0L, min( size, (long) (data_end - pos) ) );
                 pcm_data.resize(size);
                 memcpy(pcm_data.begin(), pos, size);
                 pos += size;
@@ -285,6 +287,8 @@ blip_time_t Vgm_Emu_Impl::run_commands( vgm_time_t end_time )
                 samples = *(uint32_t*)&pos[1];
                 samples_offset = 0;
                 inlinePCMPos = &pos[5];
+                // the file may be truncated
+                samples = max( 0L, min( (long) samples, (long) (data_end - inlinePCMPos) ) );
                 for (int i = 0; i < samples && vgm_time < end_time; i++) {
                     write_pcm( vgm_time, pos[5 + i] );
                     vgm_time += 2;
