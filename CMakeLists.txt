@@ -7,6 +7,10 @@ if (POLICY CMP0091)
 endif()
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
+# Build Universal 2 binaries on macOS. This must be set before project(), and
+# other platforms ignore it.
+set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "Architectures to build for on macOS")
+
 project(csplay VERSION 0.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -118,6 +122,63 @@ if (LINUX)
     )
 endif()
 
+if (APPLE)
+    # Universal 2 static libraries built into /opt/csplay-static-libs/install
+    set(CSPLAY_STATIC_LIBS "/opt/csplay-static-libs/install"
+        CACHE PATH "Install prefix of the static libraries")
+    set(SL_INC "${CSPLAY_STATIC_LIBS}/include")
+    set(SL_LIB "${CSPLAY_STATIC_LIBS}/lib")
+
+    add_library(intl-static STATIC IMPORTED)
+
+    set_target_properties(sigc-3.0-static PROPERTIES
+        IMPORTED_LOCATION "${SL_LIB}/libsigc-3.0.a"
+        INTERFACE_INCLUDE_DIRECTORIES "${SL_INC}/sigc++-3.0;${SL_LIB}/sigc++-3.0/include"
+    )
+
+    set_target_properties(glib-2.0-static PROPERTIES
+        IMPORTED_LOCATION "${SL_LIB}/libglib-2.0.a"
+        INTERFACE_INCLUDE_DIRECTORIES "${SL_INC}/glib-2.0;${SL_LIB}/glib-2.0/include"
+        INTERFACE_COMPILE_DEFINITIONS "G_INTL_STATIC_COMPILATION"
+    )
+
+    set_target_properties(glibmm-2.68-static PROPERTIES
+        IMPORTED_LOCATION "${SL_LIB}/libglibmm-2.68.a"
+        INTERFACE_INCLUDE_DIRECTORIES "${SL_INC}/glibmm-2.68;${SL_LIB}/glibmm-2.68/include"
+    )
+
+    set_target_properties(gobject-2.0-static PROPERTIES
+        IMPORTED_LOCATION "${SL_LIB}/libgobject-2.0.a"
+        INTERFACE_INCLUDE_DIRECTORIES "${SL_INC}/glib-2.0;${SL_LIB}/glib-2.0/include"
+    )
+
+    set_target_properties(pcre2-static PROPERTIES
+        IMPORTED_LOCATION "${SL_LIB}/libpcre2-8.a"
+        INTERFACE_INCLUDE_DIRECTORIES "${SL_INC}"
+        INTERFACE_COMPILE_DEFINITIONS "PCRE2_STATIC"
+    )
+
+    set_target_properties(portaudio-static PROPERTIES
+        IMPORTED_LOCATION "${SL_LIB}/libportaudio.a"
+        INTERFACE_INCLUDE_DIRECTORIES "${SL_INC}"
+    )
+
+    set_target_properties(z-static PROPERTIES
+        IMPORTED_LOCATION "${SL_LIB}/libz.a"
+        INTERFACE_INCLUDE_DIRECTORIES "${SL_INC}"
+    )
+
+    set_target_properties(ffi-static PROPERTIES
+        IMPORTED_LOCATION "${SL_LIB}/libffi.a"
+        INTERFACE_INCLUDE_DIRECTORIES "${SL_INC}"
+    )
+
+    set_target_properties(intl-static PROPERTIES
+        IMPORTED_LOCATION "${SL_LIB}/libintl.a"
+        INTERFACE_INCLUDE_DIRECTORIES "${SL_INC}"
+    )
+endif()
+
 if (WIN32)
     # Static libraries built into <home>/csplay-static-libs/install
     set(CSPLAY_STATIC_LIBS "$ENV{USERPROFILE}/csplay-static-libs/install"
@@ -168,7 +229,6 @@ if (WIN32)
         )
     endif()
 
-
     set_target_properties(z-static PROPERTIES
         IMPORTED_LOCATION "${SL_LIB}/zlib.lib"
         INTERFACE_INCLUDE_DIRECTORIES "${SL_INC}"
@@ -213,6 +273,29 @@ if (LINUX)
         # see static_compat.cpp
         -Wl,--wrap=dlopen,--wrap=dlinfo
         -Wl,--wrap=getgrnam_r,--wrap=getpwnam_r,--wrap=getpwuid_r,--wrap=getpwuid)
+elseif (APPLE)
+    target_link_libraries(csplay PRIVATE
+        # GLib must come first and whole: static constructors run in link order,
+        # and GObject and glibmm need GLib to be initialized already
+        -Wl,-force_load glib-2.0-static
+        glibmm-2.68-static
+        gobject-2.0-static
+        ffi-static
+        sigc-3.0-static
+        pcre2-static
+        portaudio-static
+        z-static
+        intl-static
+        # System libraries and frameworks used by GLib and PortAudio
+        iconv
+        "-framework AppKit"
+        "-framework AudioToolbox"
+        "-framework AudioUnit"
+        "-framework Carbon"
+        "-framework CoreAudio"
+        "-framework CoreFoundation"
+        "-framework CoreServices"
+        "-framework Foundation")
 elseif (MSVC)
     # glibmm needs /vd2 for its virtual inheritance
     target_compile_options(csplay PRIVATE /vd2 /utf-8)
