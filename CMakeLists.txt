@@ -181,7 +181,7 @@ endif()
 
 if (WIN32)
     # Static libraries built into <home>/csplay-static-libs/install
-    set(CSPLAY_STATIC_LIBS "$ENV{USERPROFILE}/csplay-static-libs/install"
+    set(CSPLAY_STATIC_LIBS "C:/application-libraries/csplay/install"
         CACHE PATH "Install prefix of the static libraries")
     set(SL_INC "${CSPLAY_STATIC_LIBS}/include")
     set(SL_LIB "${CSPLAY_STATIC_LIBS}/lib")
