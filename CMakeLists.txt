@@ -124,7 +124,7 @@ endif()
 
 if (APPLE)
     # Universal 2 static libraries built into /opt/csplay-static-libs/install
-    set(CSPLAY_STATIC_LIBS "/opt/csplay-static-libs/install"
+    set(CSPLAY_STATIC_LIBS "/opt/application-libraries/csplay/install"
         CACHE PATH "Install prefix of the static libraries")
     set(SL_INC "${CSPLAY_STATIC_LIBS}/include")
     set(SL_LIB "${CSPLAY_STATIC_LIBS}/lib")
