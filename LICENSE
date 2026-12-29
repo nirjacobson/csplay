@@ -1,0 +1,30 @@
+End User License Agreement (EULA)
+
+This agreement is between you and Nir Jacobson ("the Author"). By
+installing or using csplay ("the Software"), you accept it.
+
+1. License. You may install and use the Software free of charge, for
+   personal or commercial purposes.
+
+2. Restrictions. You may not redistribute, sell, sublicense, modify or
+   reverse engineer the Software, except as section 3 or applicable law
+   allows.
+
+3. Third-party components. The Software includes components under their
+   own licenses, listed in the accompanying notices. Those licenses
+   govern those components and override this agreement where they
+   conflict. Where the LGPL applies, you may modify the Software for
+   your own use and reverse engineer it to debug those modifications.
+
+4. Your files. The Software plays music files that you provide. The
+   Author does not supply rights to that music, and you are responsible
+   for having the right to play and use it.
+
+5. No warranty. The Software is provided "as is", without warranties of
+   any kind, to the extent the law allows.
+
+6. Limitation of liability. To the extent the law allows, the Author is
+   not liable for any damages arising from the Software, including lost
+   data or damage to connected hardware.
+
+7. Governing law. The laws of New York, US apply.
