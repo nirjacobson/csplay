@@ -17,10 +17,9 @@ Chromasound_Direct::Chromasound_Direct()
 
 Chromasound_Direct::~Chromasound_Direct()
 {
-    if (_vgmPlayer->isPlaying()) {
-        _vgmPlayer->stop();
-        _vgmPlayer->wait();
-    }
+    // Not conditional on isPlaying(), which is false while a thread starts up
+    _vgmPlayer->stop();
+    _vgmPlayer->wait();
 
     delete _vgmPlayer;
 
@@ -63,10 +62,9 @@ void Chromasound_Direct::play(const char* vgm, size_t vgmSize, const int current
         _timeOffset = currentOffsetSamples;
     }
 
-    if (_vgmPlayer->isPlaying()) {
-        _vgmPlayer->stop();
-        _vgmPlayer->wait();
-    }
+    // Not conditional on isPlaying(), which is false while a thread starts up
+    _vgmPlayer->stop();
+    _vgmPlayer->wait();
 
     reset();
 
@@ -82,6 +80,7 @@ void Chromasound_Direct::play()
 void Chromasound_Direct::pause()
 {
     _vgmPlayer->pause();
+    _vgmPlayer->wait();
 }
 
 void Chromasound_Direct::stop()

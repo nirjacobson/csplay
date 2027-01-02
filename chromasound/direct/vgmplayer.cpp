@@ -14,10 +14,13 @@ VGMPlayer::VGMPlayer(Chromasound_Direct& chromasoundDirect)
     , _loopOffsetData(0)
     , _playing(false)
     , _lastPCMBlockChecksum(0)
+    , _uploadPending(false)
     , _fillWithPCM(false)
     , _thread(nullptr)
     , _vgm(nullptr)
     , _pcmBlock(nullptr)
+    , _pcmBlockSize(0)
+    , _spiTimer{}
 {
     _spiFd = spi_init();
 }
@@ -72,6 +75,7 @@ void VGMPlayer::setVGM(const char* vgm, const size_t size, const int currentOffs
     } else {
         if (_pcmBlock) delete [] _pcmBlock;
         _pcmBlock = nullptr;
+        _pcmBlockSize = 0;
 
         _vgmSize = gd3Offset - dataOffset;
         _vgm = new char[_vgmSize];
@@ -106,7 +110,16 @@ bool VGMPlayer::isPaused() const
 }
 
 void VGMPlayer::start() {
-    _thread = new std::thread(&VGMPlayer::run, this);
+    // Join any previous thread before replacing it
+    wait();
+
+    // Set the flags here, not in the new thread, which could otherwise
+    // overwrite a stop() made before it got going
+    const bool resume = _paused;
+    _paused = false;
+    _stop = false;
+
+    _thread = new std::thread(&VGMPlayer::run, this, resume);
 }
 
 void VGMPlayer::stop()
@@ -130,9 +143,14 @@ void VGMPlayer::pause()
     _playing = false;
 }
 
+// Safe to call when there is no thread left to join
 void VGMPlayer::wait()
 {
+    if (!_thread) return;
+
     _thread->join();
+    delete _thread;
+    _thread = nullptr;
 }
 
 uint32_t VGMPlayer::length() const
@@ -251,32 +269,31 @@ void VGMPlayer::spi_xfer_wait(uint8_t* tx, uint8_t* rx)
     _spiTimer = now;
 }
 
-void VGMPlayer::run() {
-    runPlayback();
+void VGMPlayer::run(const bool resume) {
+    runPlayback(resume);
 }
 
-void VGMPlayer::runPlayback()
+void VGMPlayer::runPlayback(const bool resume)
 {
     uint8_t rx, tx;
     uint16_t space;
 
     bool loop = _loopOffsetData >= 0 && _loopOffsetSamples >= 0;
-    bool paused = _paused;
 
-    _paused = false;
-    _stop = false;
-
-    if (paused) {
+    // A pause during an upload leaves nothing to resume, so start over
+    if (resume && !_uploadPending) {
         spi_write_wait(PAUSE_RESUME);
     } else {
         spi_write_wait(RESET);
+        _uploadPending = true;
 
         if (_pcmBlock != nullptr) {
-            uint32_t lastPCMBlockChecksum = _lastPCMBlockChecksum;
+            uint32_t checksum = fletcher32(_pcmBlock, _pcmBlockSize);
 
-            _lastPCMBlockChecksum = fletcher32(_pcmBlock, _pcmBlockSize);
+            if (checksum != _lastPCMBlockChecksum) {
+                // The device's block is incomplete until the upload finishes
+                _lastPCMBlockChecksum = 0;
 
-            if (lastPCMBlockChecksum != _lastPCMBlockChecksum) {
                 _chromasoundDirect.notifyStarted();
                 uint32_t position = 0;
                 while (true) {
@@ -314,9 +331,12 @@ void VGMPlayer::runPlayback()
                         }
                     }
                 }
+                _lastPCMBlockChecksum = checksum;
                 _chromasoundDirect.notifyFinished();
             }
         }
+
+        _uploadPending = false;
     }
 
     spi_write_wait(DISCRETE_PCM);

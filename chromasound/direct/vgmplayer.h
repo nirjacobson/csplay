@@ -91,15 +91,16 @@ class VGMPlayer
 
         uint32_t fletcher32(const char* data, const size_t size);
         uint32_t _lastPCMBlockChecksum;
+        bool _uploadPending;
 
         void spi_write_wait(uint8_t val);
         void spi_xfer_wait(uint8_t* tx, uint8_t* rx);
 
-        void runPlayback();
+        void runPlayback(const bool resume);
 
         // QThread interface
     protected:
-        void run();
+        void run(const bool resume);
 };
 
 #endif // VGMPLAYER_H
